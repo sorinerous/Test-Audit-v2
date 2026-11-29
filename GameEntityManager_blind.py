@@ -66,8 +66,11 @@ class EntityManager:
     def _sync_positions(self):
         for entity in self.entities:
             pos = entity.get_component(PositionComponent)
+            # FIX: Guard against missing PositionComponent to prevent AttributeError
             if pos:
                 print(f"Entity {entity.id} is at {pos.x}, {pos.y}")
+            else:
+                print(f"Entity {entity.id} has no position.")
 
 if __name__ == "__main__":
     em = EntityManager()
