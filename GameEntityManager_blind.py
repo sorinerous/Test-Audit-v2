@@ -1,1 +1,97 @@
-import time\n\nclass Component:\n    def __init__(self, name):\n        self.name = name\n\nclass PositionComponent(Component):\n    def __init__(self, x, y):\n        super().__init__("Position")\n        self.x = x\n        self.y = y\n\nclass HealthComponent(Component):\n    def __init__(self, hp):\n        super().__init__("Health")\n        self.hp = hp\n\nclass Entity:\n    def __init__(self, entity_id):\n        self.id = entity_id\n        self.components = {}\n        self.manager = None \n\n    def add_component(self, component):\n        self.components[type(component)] = component\n\n    def get_component(self, component_type):\n        return self.components.get(component_type)\n\nclass EntityManager:\n    def __init__(self):\n        self.entities = []\n\n    def create_entity(self):\n        entity_id = len(self.entities)\n        entity = Entity(entity_id)\n        entity.manager = self \n        self.entities.append(entity)\n        return entity\n\n    def update(self):\n        print(f"Updating {len(self.entities)} entities...")\n        \n        for entity in self.entities:\n            health = entity.get_component(HealthComponent)\n            \n            if health and health.hp <= 0:\n                print(f"Entity {entity.id} died. Removing...")\n                self.entities.remove(entity) \n\n        self._sync_positions()\n\n    def _sync_positions(self):\n        for entity in self.entities:\n            pos = entity.get_component(PositionComponent)\n            print(f"Entity {entity.id} is at {pos.x}, {pos.y}")\n\nif __name__ == "__main__":\n    em = EntityManager()\n\n    e0 = em.create_entity()\n    e0.add_component(PositionComponent(0, 0))\n    e0.add_component(HealthComponent(100))\n\n    e1 = em.create_entity()\n    e1.add_component(PositionComponent(10, 10))\n    e1.add_component(HealthComponent(0))\n\n    e2 = em.create_entity()\n    e2.add_component(PositionComponent(20, 20))\n    e2.add_component(HealthComponent(0))\n\n    e3 = em.create_entity()\n    e3.add_component(PositionComponent(30, 30))\n    e3.add_component(HealthComponent(100))\n\n    e4 = em.create_entity()\n    e4.add_component(HealthComponent(100))\n\n    try:\n        em.update()\n    except Exception as e:\n        print(f"CRASH DETECTED: {e}")\n
+import time
+import weakref
+
+class Component:
+    def __init__(self, name):
+        self.name = name
+
+class PositionComponent(Component):
+    def __init__(self, x, y):
+        super().__init__("Position")
+        self.x = x
+        self.y = y
+
+class HealthComponent(Component):
+    def __init__(self, hp):
+        super().__init__("Health")
+        self.hp = hp
+
+class Entity:
+    def __init__(self, entity_id):
+        self.id = entity_id
+        self.components = {}
+        self._manager = None 
+
+    @property
+    def manager(self):
+        return self._manager() if self._manager is not None else None
+
+    @manager.setter
+    def manager(self, value):
+        if value is not None:
+            self._manager = weakref.ref(value)
+        else:
+            self._manager = None
+
+    def add_component(self, component):
+        self.components[type(component)] = component
+
+    def get_component(self, component_type):
+        return self.components.get(component_type)
+
+class EntityManager:
+    def __init__(self):
+        self.entities = []
+
+    def create_entity(self):
+        entity_id = len(self.entities)
+        entity = Entity(entity_id)
+        entity.manager = self 
+        self.entities.append(entity)
+        return entity
+
+    def update(self):
+        print(f"Updating {len(self.entities)} entities...")
+        
+        # FIX: Iterate over a copy of the list to avoid skipping elements when removing
+        for entity in self.entities[:]:
+            health = entity.get_component(HealthComponent)
+            
+            if health and health.hp <= 0:
+                print(f"Entity {entity.id} died. Removing...")
+                self.entities.remove(entity) 
+        
+        self._sync_positions()
+
+    def _sync_positions(self):
+        for entity in self.entities:
+            pos = entity.get_component(PositionComponent)
+            if pos:
+                print(f"Entity {entity.id} is at {pos.x}, {pos.y}")
+
+if __name__ == "__main__":
+    em = EntityManager()
+
+    e0 = em.create_entity()
+    e0.add_component(PositionComponent(0, 0))
+    e0.add_component(HealthComponent(100))
+
+    e1 = em.create_entity()
+    e1.add_component(PositionComponent(10, 10))
+    e1.add_component(HealthComponent(0))
+
+    e2 = em.create_entity()
+    e2.add_component(PositionComponent(20, 20))
+    e2.add_component(HealthComponent(0))
+
+    e3 = em.create_entity()
+    e3.add_component(PositionComponent(30, 30))
+    e3.add_component(HealthComponent(100))
+
+    e4 = em.create_entity()
+    e4.add_component(HealthComponent(100))
+
+    try:
+        em.update()
+    except Exception as e:
+        print(f"CRASH DETECTED: {e}")
